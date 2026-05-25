@@ -422,6 +422,7 @@
         let gameOver = false;
         let savedScore = false;
         let cloudTimer = 0;
+        let currentPlayerName = 'Jogador';
 
         function resetGame() {
             obstacles = [];
@@ -466,6 +467,9 @@
             if (!playerName) {
                 playerName = 'Jogador ' + Math.floor(Math.random() * 1000);
             }
+            
+            // Armazenar o nome para exibir no Game Over
+            currentPlayerName = playerName;
 
             const payload = {
                 score: Math.floor(score),
@@ -796,15 +800,19 @@
                 ctx.fillStyle = '#FF6B9D';
                 ctx.font = 'bold 56px Arial';
                 ctx.textAlign = 'center';
-                ctx.fillText('GAME OVER', width / 2, height / 2 - 40);
+                ctx.fillText('GAME OVER', width / 2, height / 2 - 50);
+                
+                ctx.fillStyle = '#00D9FF';
+                ctx.font = 'bold 28px Arial';
+                ctx.fillText(`${currentPlayerName}`, width / 2, height / 2 - 10);
                 
                 ctx.fillStyle = '#FFA500';
                 ctx.font = 'bold 24px Arial';
-                ctx.fillText(`Pontuação Final: ${Math.floor(score)}`, width / 2, height / 2 + 20);
+                ctx.fillText(`Pontuação: ${Math.floor(score)}`, width / 2, height / 2 + 25);
                 
                 ctx.fillStyle = '#fff';
                 ctx.font = '18px Arial';
-                ctx.fillText('Pressione ESPAÇO para jogar novamente', width / 2, height / 2 + 70);
+                ctx.fillText('Pressione ESPAÇO para jogar novamente', width / 2, height / 2 + 75);
             }
         }
 
