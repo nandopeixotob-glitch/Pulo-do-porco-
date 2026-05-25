@@ -5,160 +5,390 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pulo do Porco - Jogo Web</title>
     <style>
-        :root {
-            color-scheme: light;
-            color: #333;
-            background: #fafafa;
-            font-family: 'Arial', sans-serif;
-        }
-        * { box-sizing: border-box; }
-        body {
+        * {
             margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        :root {
+            --primary: #FF6B9D;
+            --secondary: #FFA500;
+            --accent: #00D9FF;
+            --dark: #1a1a2e;
+            --light: #f5f5f5;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             min-height: 100vh;
             display: flex;
             justify-content: center;
             align-items: center;
-            padding: 16px;
-            background: linear-gradient(180deg, #fafafa 0%, #f0f0f0 100%);
-        }
-        .page {
-            width: min(100%, 1040px);
-            display: grid;
-            gap: 18px;
-            grid-template-columns: 1.4fr 1fr;
-        }
-        .panel, .leaderboard {
-            background: white;
-            border: 1px solid #ddd;
-            border-radius: 8px;
-            padding: 18px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-        }
-        h1, h2 {
-            margin: 0 0 12px;
-            font-weight: 600;
+            padding: 10px;
             color: #333;
         }
-        .canvas-wrap {
-            position: relative;
-            display: grid;
-            gap: 10px;
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
         }
+
+        .page {
+            display: grid;
+            gap: 20px;
+            grid-template-columns: 1.5fr 1fr;
+        }
+
+        .panel, .leaderboard {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            border: 3px solid var(--primary);
+        }
+
+        .leaderboard {
+            border-color: var(--accent);
+        }
+
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        h2 {
+            font-size: 1.8em;
+            margin-bottom: 15px;
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .canvas-wrap {
+            display: grid;
+            gap: 15px;
+        }
+
+        .controls {
+            display: grid;
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+
+        .controls input {
+            width: 100%;
+            border: 2px solid var(--primary);
+            background: #fff;
+            color: #333;
+            border-radius: 10px;
+            padding: 12px 16px;
+            font-size: 1em;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .controls input:focus {
+            outline: none;
+            border-color: var(--secondary);
+            box-shadow: 0 0 0 3px rgba(255, 165, 0, 0.2);
+            transform: scale(1.02);
+        }
+
+        .controls input::placeholder {
+            color: #999;
+        }
+
+        .hint {
+            color: #666;
+            font-size: 0.95em;
+            margin: 0;
+            line-height: 1.5;
+            padding: 12px;
+            background: rgba(255, 107, 157, 0.1);
+            border-radius: 8px;
+            border-left: 4px solid var(--primary);
+        }
+
+        .hint strong {
+            color: var(--primary);
+            font-weight: 700;
+        }
+
         canvas {
             width: 100%;
-            max-height: 360px;
-            border-radius: 4px;
+            height: auto;
+            border-radius: 12px;
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.1);
+            border: 3px solid var(--primary);
+            display: block;
             background: linear-gradient(180deg, #87ceeb 0%, #e0f6ff 60%, #d4d4d4 85%, #999 100%);
-            box-shadow: inset 0 0 0 1px #ccc;
-            border: 2px solid #999;
+            transition: transform 0.1s ease;
         }
+
+        canvas:focus {
+            outline: none;
+        }
+
         .status {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            gap: 10px;
+            gap: 15px;
             flex-wrap: wrap;
-            padding: 0 4px;
-            color: #666;
-            font-size: 0.95rem;
+            padding: 15px;
+            background: linear-gradient(135deg, rgba(255, 107, 157, 0.1), rgba(0, 217, 255, 0.1));
+            border-radius: 10px;
+            border: 2px solid var(--primary);
         }
-        .status span { font-weight: 600; color: #333; }
+
+        .status span {
+            font-weight: 700;
+            font-size: 1.1em;
+            padding: 8px 12px;
+            border-radius: 8px;
+            background: white;
+            color: var(--primary);
+            border: 2px solid var(--primary);
+        }
+
+        .status span:nth-child(2) {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .footer {
+            font-size: 0.9em;
+            color: #999;
+            margin-top: 12px;
+            font-style: italic;
+        }
+
+        /* Leaderboard */
         .leaderboard table {
             width: 100%;
             border-collapse: collapse;
-            margin-top: 10px;
-            color: #333;
+            margin-top: 15px;
         }
+
         .leaderboard th, .leaderboard td {
-            padding: 10px 8px;
+            padding: 12px;
             text-align: left;
+            font-size: 0.95em;
         }
+
         .leaderboard th {
-            font-size: 0.88rem;
-            letter-spacing: 0.05em;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
             text-transform: uppercase;
-            color: #666;
-            background: #f5f5f5;
-            border-bottom: 2px solid #ddd;
+            letter-spacing: 1px;
         }
-        .leaderboard tr:not(:last-child) {
-            border-bottom: 1px solid #eee;
+
+        .leaderboard tr {
+            border-bottom: 2px solid #eee;
+            transition: all 0.2s ease;
         }
-        .controls {
-            display: grid;
-            gap: 10px;
-            margin-bottom: 10px;
+
+        .leaderboard tr:hover {
+            background: rgba(255, 107, 157, 0.05);
+            transform: translateX(5px);
         }
-        .controls input {
-            width: 100%;
-            border: 2px solid #ddd;
-            background: #fff;
-            color: #333;
-            border-radius: 4px;
-            padding: 10px 12px;
-            font-size: 0.95rem;
+
+        .leaderboard td:first-child {
+            font-weight: 700;
+            color: var(--primary);
+            font-size: 1.1em;
         }
-        .controls input:focus {
-            outline: none;
-            border-color: #999;
-            box-shadow: 0 0 0 2px rgba(0,0,0,0.1);
+
+        .leaderboard td:last-child {
+            font-weight: 700;
+            color: var(--secondary);
+            font-size: 1.1em;
         }
-        .hint {
-            color: #666;
-            font-size: 0.95rem;
-            margin-top: 0;
-        }
-        .footer {
-            font-size: 0.88rem;
-            color: #999;
-            margin-top: 6px;
-        }
-        @media (max-width: 800px) {
+
+        .rank-1 { background: rgba(255, 215, 0, 0.1); }
+        .rank-2 { background: rgba(192, 192, 192, 0.1); }
+        .rank-3 { background: rgba(205, 127, 50, 0.1); }
+
+        /* Responsivo */
+        @media (max-width: 1024px) {
+            h1 {
+                font-size: 2em;
+            }
+
             .page {
                 grid-template-columns: 1fr;
             }
+
+            .panel, .leaderboard {
+                padding: 20px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 8px;
+            }
+
+            .page {
+                gap: 16px;
+            }
+
+            .panel, .leaderboard {
+                padding: 16px;
+                border-radius: 12px;
+            }
+
+            h1 {
+                font-size: 1.8em;
+                margin-bottom: 15px;
+            }
+
+            h2 {
+                font-size: 1.3em;
+            }
+
+            .hint {
+                font-size: 0.9em;
+                padding: 10px;
+            }
+
+            .status {
+                padding: 12px;
+                gap: 10px;
+            }
+
+            .status span {
+                font-size: 0.95em;
+                padding: 6px 10px;
+            }
+
+            .leaderboard th, .leaderboard td {
+                padding: 10px 8px;
+                font-size: 0.9em;
+            }
+
+            canvas {
+                border-width: 2px;
+            }
+
+            .controls input {
+                font-size: 0.95em;
+                padding: 10px 12px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 6px;
+            }
+
+            h1 {
+                font-size: 1.5em;
+                margin-bottom: 12px;
+            }
+
+            h2 {
+                font-size: 1.1em;
+                margin-bottom: 10px;
+            }
+
+            .panel, .leaderboard {
+                padding: 12px;
+                gap: 10px;
+            }
+
+            .hint {
+                font-size: 0.85em;
+                padding: 8px;
+            }
+
+            .status {
+                flex-direction: column;
+                padding: 10px;
+                gap: 8px;
+            }
+
+            .status span {
+                width: 100%;
+                text-align: center;
+                font-size: 0.9em;
+                padding: 8px;
+            }
+
+            .leaderboard th, .leaderboard td {
+                padding: 8px 6px;
+                font-size: 0.85em;
+            }
+
+            .controls input {
+                font-size: 0.9em;
+                padding: 10px;
+            }
+
+            .footer {
+                font-size: 0.8em;
+            }
+        }
+
+        /* Animação */
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .pulse {
+            animation: pulse 1s infinite;
         }
     </style>
 </head>
 <body>
-    <main class="page">
-        <section class="panel">
-            <h1>🐷 Pulo do Porco</h1>
-            <div class="canvas-wrap">
-                <div class="controls">
-                    <input id="playerName" type="text" maxlength="20" placeholder="Digite um nome (opcional)" />
-                    <p class="hint">Pressione <strong>Espaço</strong> ou <strong>Seta para cima</strong> para pular. Desvie das cercas e sobreviva!</p>
+    <div class="container">
+        <main class="page">
+            <section class="panel">
+                <h1>🐷 Pulo do Porco</h1>
+                <div class="canvas-wrap">
+                    <div class="controls">
+                        <input id="playerName" type="text" maxlength="20" placeholder="Digite seu nome" />
+                        <p class="hint">Pressione <strong>ESPAÇO</strong> ou <strong>SETA PARA CIMA</strong> para pular. Desvie das cercas e sobreviva!</p>
+                    </div>
+                    <canvas id="gameCanvas" width="900" height="260"></canvas>
+                    <div class="status">
+                        <span id="scoreDisplay">Pontuação: 0</span>
+                        <span id="stateDisplay">Pronto para começar</span>
+                    </div>
                 </div>
-                <canvas id="gameCanvas" width="900" height="260"></canvas>
-                <div class="status">
-                    <span id="scoreDisplay">Pontuação: 0</span>
-                    <span id="stateDisplay">Pronto</span>
-                </div>
-            </div>
-            <p class="footer">A cada vez que o jogo termina, sua pontuação é salva automaticamente no ranking.</p>
-        </section>
-        <!-- Hora 3 e 4: interface do jogo desenhada com canvas, controle de jogadores e painel de status -->
+                <p class="footer">⚡ Sua pontuação é salva automaticamente no ranking quando o jogo termina!</p>
+            </section>
 
-        <aside class="leaderboard">
-            <h2>🏆 Top 10 Recordes</h2>
-            <table>
-                <thead>
-                    <tr><th>#</th><th>Nome</th><th>Pontos</th></tr>
-                </thead>
-                <tbody>
-                    {% for score in top_scores %}
-                        <tr>
-                            <td>{{ forloop.counter }}</td>
-                            <td>{{ score.user|default:'Jogador' }}</td>
-                            <td>{{ score.score }}</td>
-                        </tr>
-                    {% empty %}
-                        <tr><td colspan="3">Nenhum recorde registrado ainda.</td></tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </aside>
-    </main>
+            <aside class="leaderboard">
+                <h2>🏆 Top 10</h2>
+                <table>
+                    <thead>
+                        <tr><th>#</th><th>Jogador</th><th>Pontos</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for score in top_scores %}
+                            <tr class="rank-{{ forloop.counter }}">
+                                <td>{{ forloop.counter }}</td>
+                                <td>{{ score.user }}</td>
+                                <td>{{ score.score }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr><td colspan="3" style="text-align: center; color: #999;">Jogue para aparecer no ranking!</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </aside>
+        </main>
+    </div>
 
     <script>
         const canvas = document.getElementById('gameCanvas');
@@ -186,7 +416,7 @@
         let obstacles = [];
         let clouds = [];
         let score = 0;
-        let speed = 6;
+        let speed = 3;
         let lastTime = null;
         let spawnTimer = 0;
         let gameOver = false;
@@ -197,16 +427,16 @@
             obstacles = [];
             clouds = [];
             score = 0;
-            speed = 6;
+            speed = 3;
             player.y = groundY - player.height;
             player.dy = 0;
             player.jumping = false;
             player.animationFrame = 0;
             gameOver = false;
             savedScore = false;
-            stateDisplay.textContent = 'Pronto';
+            stateDisplay.textContent = '🎮 Jogo começou! Desvie das cercas!';
             lastTime = null;
-            // Gerar algumas nuvens iniciais
+            
             for (let i = 0; i < 3; i++) {
                 clouds.push({
                     x: i * 300,
@@ -231,10 +461,17 @@
         function saveScore() {
             if (savedScore) return;
             savedScore = true;
+            
+            let playerName = playerNameInput.value.trim();
+            if (!playerName) {
+                playerName = 'Jogador ' + Math.floor(Math.random() * 1000);
+            }
+
             const payload = {
                 score: Math.floor(score),
-                user: playerNameInput.value.trim(),
+                user: playerName,
             };
+
             fetch('save-score/', {
                 method: 'POST',
                 credentials: 'same-origin',
@@ -246,44 +483,53 @@
             })
             .then(response => response.json())
             .then(data => {
-                if (!data.success) {
-                    console.warn('Erro ao salvar pontuação', data.error || data);
+                if (data.success) {
+                    stateDisplay.textContent = `✅ Pontuação ${data.score} salva como ${playerName}!`;
+                    setTimeout(() => {
+                        location.reload();
+                    }, 2000);
                 }
             })
-            .catch(error => console.error('Falha ao enviar pontuação:', error));
+            .catch(error => console.error('Erro ao salvar:', error));
         }
 
-        function spawnObstacle() {
-            const randomType = Math.random();
-            let fenceType = 'single';
-            let fenceWidth = 10;
-            
-            if (randomType < 0.5) {
-                fenceType = 'single';
-                fenceWidth = 10;
-            } else if (randomType < 0.85) {
-                fenceType = 'double';
-                fenceWidth = 20;
-            } else {
-                fenceType = 'triple';
-                fenceWidth = 30;
+        function spawnObstacles() {
+            // Quanto maior a score, mais cercas aparecem
+            let numberOfFences = 1;
+            if (score > 500) numberOfFences = 2;
+            if (score > 1500) numberOfFences = 3;
+
+            for (let i = 0; i < numberOfFences; i++) {
+                const randomType = Math.random();
+                let fenceType = 'single';
+                let fenceWidth = 10;
+
+                if (randomType < 0.5) {
+                    fenceType = 'single';
+                    fenceWidth = 10;
+                } else if (randomType < 0.85) {
+                    fenceType = 'double';
+                    fenceWidth = 20;
+                } else {
+                    fenceType = 'triple';
+                    fenceWidth = 30;
+                }
+
+                obstacles.push({
+                    x: width + 20 + (i * 80),
+                    y: groundY - 32,
+                    width: fenceWidth,
+                    height: 32,
+                    type: 'fence',
+                    fenceType: fenceType,
+                });
             }
-            
-            const fenceHeight = 32;
-            obstacles.push({
-                x: width + 20,
-                y: groundY - fenceHeight,
-                width: fenceWidth,
-                height: fenceHeight,
-                type: 'fence',
-                fenceType: fenceType,
-            });
         }
 
         function drawPigCharacter(x, y, animFrame) {
             // Perna dianteira esquerda (animada)
             let legOffset = (animFrame % 2) * 3;
-            ctx.fillStyle = '#ff69b4';
+            ctx.fillStyle = '#FF6B9D';
             ctx.fillRect(x + 8, y + 32, 4, 8 + legOffset);
             
             // Perna dianteira direita (animada)
@@ -299,11 +545,11 @@
             ctx.fillRect(x + 24, y + 32, 4, 8 + legOffset);
             
             // Corpo principal
-            ctx.fillStyle = '#ff69b4';
+            ctx.fillStyle = '#FF6B9D';
             ctx.fillRect(x + 4, y + 10, 20, 24);
             
             // Cabeça
-            ctx.fillStyle = '#ff69b4';
+            ctx.fillStyle = '#FF6B9D';
             ctx.fillRect(x + 6, y, 16, 12);
             
             // Olho esquerdo
@@ -314,13 +560,13 @@
             ctx.fillRect(x + 17, y + 3, 2, 2);
             
             // Nariz/focinho
-            ctx.fillStyle = '#ff1493';
+            ctx.fillStyle = '#FF1493';
             ctx.beginPath();
             ctx.arc(x + 13, y + 8, 2, 0, Math.PI * 2);
             ctx.fill();
             
             // Rabo
-            ctx.strokeStyle = '#ff69b4';
+            ctx.strokeStyle = '#FF6B9D';
             ctx.lineWidth = 2;
             ctx.beginPath();
             ctx.moveTo(x + 24, y + 15);
@@ -329,61 +575,27 @@
         }
 
         function drawFence(x, y, height, fenceType = 'single') {
-            // Postes verticais
             ctx.fillStyle = '#8b6914';
             const postWidth = 3;
             const postSpacing = 8;
             
             if (fenceType === 'single' || fenceType === 'group') {
-                // Primeiro poste
                 ctx.fillRect(x + 2, y, postWidth, height);
-                // Travessas horizontais
                 ctx.fillRect(x, y + 8, 12, 3);
                 ctx.fillRect(x, y + height - 12, 12, 3);
             }
             
             if (fenceType === 'group' || fenceType === 'double') {
-                // Segundo poste
                 ctx.fillRect(x + postSpacing, y, postWidth, height);
                 ctx.fillRect(x + postSpacing + 2, y + 8, 12, 3);
                 ctx.fillRect(x + postSpacing + 2, y + height - 12, 12, 3);
             }
             
             if (fenceType === 'triple') {
-                // Terceiro poste
                 ctx.fillRect(x + postSpacing * 2, y, postWidth, height);
                 ctx.fillRect(x + postSpacing * 2 + 2, y + 8, 12, 3);
                 ctx.fillRect(x + postSpacing * 2 + 2, y + height - 12, 12, 3);
             }
-        }
-
-        function drawBarn(x, y) {
-            // Paredes do celeiro
-            ctx.fillStyle = '#8b4513';
-            ctx.fillRect(x, y, 40, 30);
-            
-            // Teto
-            ctx.fillStyle = '#654321';
-            ctx.beginPath();
-            ctx.moveTo(x, y);
-            ctx.lineTo(x + 20, y - 10);
-            ctx.lineTo(x + 40, y);
-            ctx.fill();
-            
-            // Porta
-            ctx.fillStyle = '#4a2511';
-            ctx.fillRect(x + 15, y + 12, 10, 18);
-            
-            // Janela
-            ctx.fillStyle = '#ffff00';
-            ctx.fillRect(x + 6, y + 8, 6, 6);
-        }
-
-        function drawFarmElements() {
-            // Celeiro distante (fundo)
-            ctx.globalAlpha = 0.4;
-            drawBarn(width - 120, 80);
-            ctx.globalAlpha = 1.0;
         }
 
         function drawCloud(x, y) {
@@ -399,19 +611,65 @@
             ctx.fill();
         }
 
+        function drawBarn(x, y) {
+            ctx.fillStyle = '#8b4513';
+            ctx.fillRect(x, y, 40, 30);
+            ctx.fillStyle = '#654321';
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(x + 20, y - 10);
+            ctx.lineTo(x + 40, y);
+            ctx.fill();
+            ctx.fillStyle = '#4a2511';
+            ctx.fillRect(x + 15, y + 12, 10, 18);
+            ctx.fillStyle = '#ffff00';
+            ctx.fillRect(x + 6, y + 8, 6, 6);
+        }
+
+        function drawFarmElements() {
+            ctx.globalAlpha = 0.4;
+            drawBarn(width - 120, 80);
+            ctx.globalAlpha = 1.0;
+        }
+
+        function getDayNightColors() {
+            // Transição suave entre dia e noite a cada 2000 pontos
+            const cycle = Math.floor(score / 2000);
+            const isNight = cycle % 2 === 1;
+            
+            if (isNight) {
+                return {
+                    skyTop: '#1a1a3e',
+                    skyBottom: '#2d4a6e',
+                    sunColor: '#FFA500',
+                    groundColor: '#3a3a3a',
+                    grassColor: '#2a4a2a',
+                };
+            } else {
+                return {
+                    skyTop: '#87ceeb',
+                    skyBottom: '#e0f6ff',
+                    sunColor: '#FFD700',
+                    groundColor: '#d4d4d4',
+                    grassColor: '#90ee90',
+                };
+            }
+        }
+
         function update(dt) {
             if (gameOver) return;
 
-            const speedBoost = Math.min(14, 6 + score / 300);
-            speed = 6 + speedBoost;
-            
+            // Velocidade aumenta gradualmente (começa lenta)
+            const baseSpeed = 3 + (score / 500) * 0.5;
+            speed = Math.min(10, baseSpeed);
+
             spawnTimer += dt;
-            if (spawnTimer > Math.max(800, 1500 - score / 2)) {
-                spawnObstacle();
+            const spawnInterval = Math.max(800, 2000 - score / 2);
+            if (spawnTimer > spawnInterval) {
+                spawnObstacles();
                 spawnTimer = 0;
             }
 
-            // Gerar nuvens ocasionalmente
             cloudTimer += dt;
             if (cloudTimer > 2000 && clouds.length < 3) {
                 clouds.push({
@@ -450,6 +708,7 @@
                 width: 24,
                 height: 24,
             };
+
             for (const obstacle of obstacles) {
                 const hit = playerBox.x < obstacle.x + obstacle.width &&
                     playerBox.x + playerBox.width > obstacle.x &&
@@ -457,7 +716,7 @@
                     playerBox.y + playerBox.height > obstacle.y;
                 if (hit) {
                     gameOver = true;
-                    stateDisplay.textContent = 'Game Over - Pressione espaço para jogar novamente';
+                    stateDisplay.textContent = '💥 Game Over! Pressione ESPAÇO para jogar novamente';
                     saveScore();
                     return;
                 }
@@ -465,32 +724,40 @@
         }
 
         function draw() {
-            // Céu com gradiente
+            const colors = getDayNightColors();
+
+            // Céu com gradiente dia/noite
             const gradient = ctx.createLinearGradient(0, 0, 0, groundY);
-            gradient.addColorStop(0, '#87ceeb');
-            gradient.addColorStop(1, '#e0f6ff');
+            gradient.addColorStop(0, colors.skyTop);
+            gradient.addColorStop(1, colors.skyBottom);
             ctx.fillStyle = gradient;
             ctx.fillRect(0, 0, width, groundY);
+
+            // Sol/Lua
+            ctx.fillStyle = colors.sunColor;
+            ctx.beginPath();
+            ctx.arc(width - 80, 60, 30, 0, Math.PI * 2);
+            ctx.fill();
 
             // Nuvens
             clouds.forEach(cloud => {
                 drawCloud(cloud.x, cloud.y);
             });
 
-            // Elementos da fazenda (celeiro distante)
+            // Elementos da fazenda
             drawFarmElements();
 
             // Solo
-            ctx.fillStyle = '#d4d4d4';
+            ctx.fillStyle = colors.groundColor;
             ctx.fillRect(0, groundY, width, height - groundY);
             
             // Grama no topo do solo
-            ctx.fillStyle = '#90ee90';
+            ctx.fillStyle = colors.grassColor;
             ctx.fillRect(0, groundY - 3, width, 3);
 
             // Linhas de movimento
-            ctx.strokeStyle = '#999';
-            ctx.lineWidth = 1;
+            ctx.strokeStyle = 'rgba(255, 107, 157, 0.5)';
+            ctx.lineWidth = 2;
             for (let i = 0; i < width; i += 40) {
                 const offset = (score * speed) % 40;
                 ctx.beginPath();
@@ -510,23 +777,34 @@
             });
 
             // Score HUD
-            ctx.fillStyle = '#333';
-            ctx.font = 'bold 24px Arial';
+            ctx.fillStyle = '#FF6B9D';
+            ctx.font = 'bold 32px Arial';
             ctx.textAlign = 'right';
-            ctx.fillText(Math.floor(score), width - 20, 30);
+            ctx.fillText(Math.floor(score), width - 20, 40);
+
+            // Indicador de dificuldade
+            ctx.fillStyle = 'rgba(0, 217, 255, 0.7)';
+            ctx.font = '16px Arial';
+            ctx.textAlign = 'left';
+            ctx.fillText(`Velocidade: ${speed.toFixed(1)}x`, 20, 40);
 
             // Mensagem Game Over
             if (gameOver) {
-                ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
                 ctx.fillRect(0, 0, width, height);
                 
-                ctx.fillStyle = '#fff';
-                ctx.font = 'bold 48px Arial';
+                ctx.fillStyle = '#FF6B9D';
+                ctx.font = 'bold 56px Arial';
                 ctx.textAlign = 'center';
-                ctx.fillText('GAME OVER', width / 2, height / 2 - 20);
+                ctx.fillText('GAME OVER', width / 2, height / 2 - 40);
                 
-                ctx.font = '20px Arial';
-                ctx.fillText('Pressione ESPAÇO para jogar novamente', width / 2, height / 2 + 40);
+                ctx.fillStyle = '#FFA500';
+                ctx.font = 'bold 24px Arial';
+                ctx.fillText(`Pontuação Final: ${Math.floor(score)}`, width / 2, height / 2 + 20);
+                
+                ctx.fillStyle = '#fff';
+                ctx.font = '18px Arial';
+                ctx.fillText('Pressione ESPAÇO para jogar novamente', width / 2, height / 2 + 70);
             }
         }
 
