@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pulo do Porco - Jogo Web</title>
+    <style>
+        :root {
+            color-scheme: light;
+            color: #333;
+            background: #fafafa;
+            font-family: 'Arial', sans-serif;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+            background: linear-gradient(180deg, #fafafa 0%, #f0f0f0 100%);
+        }
+        .page {
+            width: min(100%, 1040px);
+            display: grid;
+            gap: 18px;
+            grid-template-columns: 1.4fr 1fr;
+        }
+        .panel, .leaderboard {
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 18px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        h1, h2 {
+            margin: 0 0 12px;
+            font-weight: 600;
+            color: #333;
+        }
+        .canvas-wrap {
+            position: relative;
+            display: grid;
+            gap: 10px;
+        }
+        canvas {
+            width: 100%;
+            max-height: 360px;
+            border-radius: 4px;
+            background: linear-gradient(180deg, #87ceeb 0%, #e0f6ff 60%, #d4d4d4 85%, #999 100%);
+            box-shadow: inset 0 0 0 1px #ccc;
+            border: 2px solid #999;
+        }
+        .status {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            padding: 0 4px;
+            color: #666;
+            font-size: 0.95rem;
+        }
+        .status span { font-weight: 600; color: #333; }
+        .leaderboard table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            color: #333;
+        }
+        .leaderboard th, .leaderboard td {
+            padding: 10px 8px;
+            text-align: left;
+        }
+        .leaderboard th {
+            font-size: 0.88rem;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            color: #666;
+            background: #f5f5f5;
+            border-bottom: 2px solid #ddd;
+        }
+        .leaderboard tr:not(:last-child) {
+            border-bottom: 1px solid #eee;
+        }
+        .controls {
+            display: grid;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        .controls input {
+            width: 100%;
+            border: 2px solid #ddd;
+            background: #fff;
+            color: #333;
+            border-radius: 4px;
+            padding: 10px 12px;
+            font-size: 0.95rem;
+        }
+        .controls input:focus {
+            outline: none;
+            border-color: #999;
+            box-shadow: 0 0 0 2px rgba(0,0,0,0.1);
+        }
+        .hint {
+            color: #666;
+            font-size: 0.95rem;
+            margin-top: 0;
+        }
+        .footer {
+            font-size: 0.88rem;
+            color: #999;
+            margin-top: 6px;
+        }
+        @media (max-width: 800px) {
+            .page {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main class="page">
+        <section class="panel">
+            <h1>🐷 Pulo do Porco</h1>
+            <div class="canvas-wrap">
+                <div class="controls">
+                    <input id="playerName" type="text" maxlength="20" placeholder="Digite um nome (opcional)" />
+                    <p class="hint">Pressione <strong>Espaço</strong> ou <strong>Seta para cima</strong> para pular. Desvie das cercas e sobreviva!</p>
+                </div>
+                <canvas id="gameCanvas" width="900" height="260"></canvas>
+                <div class="status">
+                    <span id="scoreDisplay">Pontuação: 0</span>
+                    <span id="stateDisplay">Pronto</span>
+                </div>
+            </div>
+            <p class="footer">A cada vez que o jogo termina, sua pontuação é salva automaticamente no ranking.</p>
+        </section>
+        <!-- Hora 3 e 4: interface do jogo desenhada com canvas, controle de jogadores e painel de status -->
+
+        <aside class="leaderboard">
+            <h2>🏆 Top 10 Recordes</h2>
+            <table>
+                <thead>
+                    <tr><th>#</th><th>Nome</th><th>Pontos</th></tr>
+                </thead>
+                <tbody>
+                    {% for score in top_scores %}
+                        <tr>
+                            <td>{{ forloop.counter }}</td>
+                            <td>{{ score.user|default:'Jogador' }}</td>
+                            <td>{{ score.score }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="3">Nenhum recorde registrado ainda.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </aside>
+    </main>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreDisplay = document.getElementById('scoreDisplay');
+        const stateDisplay = document.getElementById('stateDisplay');
+        const playerNameInput = document.getElementById('playerName');
+
+        const width = canvas.width;
+        const height = canvas.height;
+        const groundY = height - 50;
+        const gravity = 0.65;
+        const jumpStrength = -13;
+
+        const player = {
+            x: 50,
+            y: groundY - 44,
+            width: 44,
+            height: 44,
+            dy: 0,
+            jumping: false,
+            animationFrame: 0,
+        };
+
+        let obstacles = [];
+        let clouds = [];
+        let score = 0;
+        let speed = 6;
+        let lastTime = null;
+        let spawnTimer = 0;
+        let gameOver = false;
+        let savedScore = false;
+        let cloudTimer = 0;
+
+        function resetGame() {
+            obstacles = [];
+            clouds = [];
+            score = 0;
+            speed = 6;
+            player.y = groundY - player.height;
+            player.dy = 0;
+            player.jumping = false;
+            player.animationFrame = 0;
+            gameOver = false;
+            savedScore = false;
+            stateDisplay.textContent = 'Pronto';
+            lastTime = null;
+            // Gerar algumas nuvens iniciais
+            for (let i = 0; i < 3; i++) {
+                clouds.push({
+                    x: i * 300,
+                    y: 40 + Math.random() * 40,
+                });
+            }
+            requestAnimationFrame(gameLoop);
+        }
+
+        function getCsrfToken() {
+            const name = 'csrftoken=';
+            const cookies = document.cookie.split(';');
+            for (let cookie of cookies) {
+                cookie = cookie.trim();
+                if (cookie.startsWith(name)) {
+                    return decodeURIComponent(cookie.substring(name.length));
+                }
+            }
+            return '';
+        }
+
+        function saveScore() {
+            if (savedScore) return;
+            savedScore = true;
+            const payload = {
+                score: Math.floor(score),
+                user: playerNameInput.value.trim(),
+            };
+            fetch('save-score/', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCsrfToken(),
+                },
+                body: JSON.stringify(payload),
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (!data.success) {
+                    console.warn('Erro ao salvar pontuação', data.error || data);
+                }
+            })
+            .catch(error => console.error('Falha ao enviar pontuação:', error));
+        }
+
+        function spawnObstacle() {
+            const randomType = Math.random();
+            let fenceType = 'single';
+            let fenceWidth = 10;
+            
+            if (randomType < 0.5) {
+                fenceType = 'single';
+                fenceWidth = 10;
+            } else if (randomType < 0.85) {
+                fenceType = 'double';
+                fenceWidth = 20;
+            } else {
+                fenceType = 'triple';
+                fenceWidth = 30;
+            }
+            
+            const fenceHeight = 32;
+            obstacles.push({
+                x: width + 20,
+                y: groundY - fenceHeight,
+                width: fenceWidth,
+                height: fenceHeight,
+                type: 'fence',
+                fenceType: fenceType,
+            });
+        }
+
+        function drawPigCharacter(x, y, animFrame) {
+            // Perna dianteira esquerda (animada)
+            let legOffset = (animFrame % 2) * 3;
+            ctx.fillStyle = '#ff69b4';
+            ctx.fillRect(x + 8, y + 32, 4, 8 + legOffset);
+            
+            // Perna dianteira direita (animada)
+            legOffset = ((animFrame + 1) % 2) * 3;
+            ctx.fillRect(x + 18, y + 32, 4, 8 + legOffset);
+            
+            // Perna traseira esquerda (animada)
+            legOffset = ((animFrame + 1) % 2) * 3;
+            ctx.fillRect(x + 2, y + 32, 4, 8 + legOffset);
+            
+            // Perna traseira direita (animada)
+            legOffset = (animFrame % 2) * 3;
+            ctx.fillRect(x + 24, y + 32, 4, 8 + legOffset);
+            
+            // Corpo principal
+            ctx.fillStyle = '#ff69b4';
+            ctx.fillRect(x + 4, y + 10, 20, 24);
+            
+            // Cabeça
+            ctx.fillStyle = '#ff69b4';
+            ctx.fillRect(x + 6, y, 16, 12);
+            
+            // Olho esquerdo
+            ctx.fillStyle = '#000';
+            ctx.fillRect(x + 9, y + 3, 2, 2);
+            
+            // Olho direito
+            ctx.fillRect(x + 17, y + 3, 2, 2);
+            
+            // Nariz/focinho
+            ctx.fillStyle = '#ff1493';
+            ctx.beginPath();
+            ctx.arc(x + 13, y + 8, 2, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Rabo
+            ctx.strokeStyle = '#ff69b4';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(x + 24, y + 15);
+            ctx.quadraticCurveTo(x + 32, y + 12, x + 34, y + 18);
+            ctx.stroke();
+        }
+
+        function drawFence(x, y, height, fenceType = 'single') {
+            // Postes verticais
+            ctx.fillStyle = '#8b6914';
+            const postWidth = 3;
+            const postSpacing = 8;
+            
+            if (fenceType === 'single' || fenceType === 'group') {
+                // Primeiro poste
+                ctx.fillRect(x + 2, y, postWidth, height);
+                // Travessas horizontais
+                ctx.fillRect(x, y + 8, 12, 3);
+                ctx.fillRect(x, y + height - 12, 12, 3);
+            }
+            
+            if (fenceType === 'group' || fenceType === 'double') {
+                // Segundo poste
+                ctx.fillRect(x + postSpacing, y, postWidth, height);
+                ctx.fillRect(x + postSpacing + 2, y + 8, 12, 3);
+                ctx.fillRect(x + postSpacing + 2, y + height - 12, 12, 3);
+            }
+            
+            if (fenceType === 'triple') {
+                // Terceiro poste
+                ctx.fillRect(x + postSpacing * 2, y, postWidth, height);
+                ctx.fillRect(x + postSpacing * 2 + 2, y + 8, 12, 3);
+                ctx.fillRect(x + postSpacing * 2 + 2, y + height - 12, 12, 3);
+            }
+        }
+
+        function drawBarn(x, y) {
+            // Paredes do celeiro
+            ctx.fillStyle = '#8b4513';
+            ctx.fillRect(x, y, 40, 30);
+            
+            // Teto
+            ctx.fillStyle = '#654321';
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(x + 20, y - 10);
+            ctx.lineTo(x + 40, y);
+            ctx.fill();
+            
+            // Porta
+            ctx.fillStyle = '#4a2511';
+            ctx.fillRect(x + 15, y + 12, 10, 18);
+            
+            // Janela
+            ctx.fillStyle = '#ffff00';
+            ctx.fillRect(x + 6, y + 8, 6, 6);
+        }
+
+        function drawFarmElements() {
+            // Celeiro distante (fundo)
+            ctx.globalAlpha = 0.4;
+            drawBarn(width - 120, 80);
+            ctx.globalAlpha = 1.0;
+        }
+
+        function drawCloud(x, y) {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+            ctx.beginPath();
+            ctx.arc(x, y, 12, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(x + 12, y - 4, 14, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(x + 24, y, 12, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function update(dt) {
+            if (gameOver) return;
+
+            const speedBoost = Math.min(14, 6 + score / 300);
+            speed = 6 + speedBoost;
+            
+            spawnTimer += dt;
+            if (spawnTimer > Math.max(800, 1500 - score / 2)) {
+                spawnObstacle();
+                spawnTimer = 0;
+            }
+
+            // Gerar nuvens ocasionalmente
+            cloudTimer += dt;
+            if (cloudTimer > 2000 && clouds.length < 3) {
+                clouds.push({
+                    x: width + 20,
+                    y: 30 + Math.random() * 60,
+                });
+                cloudTimer = 0;
+            }
+
+            score += dt * 0.01;
+            scoreDisplay.textContent = `Pontuação: ${Math.floor(score)}`;
+
+            player.dy += gravity;
+            player.y += player.dy;
+            if (player.y >= groundY - player.height) {
+                player.y = groundY - player.height;
+                player.dy = 0;
+                player.jumping = false;
+            }
+
+            player.animationFrame = Math.floor((score / 20) % 2);
+
+            obstacles.forEach(obstacle => {
+                obstacle.x -= speed;
+            });
+            obstacles = obstacles.filter(obstacle => obstacle.x + obstacle.width > -20);
+
+            clouds.forEach(cloud => {
+                cloud.x -= speed * 0.3;
+            });
+            clouds = clouds.filter(cloud => cloud.x > -50);
+
+            const playerBox = {
+                x: player.x + 10,
+                y: player.y + 20,
+                width: 24,
+                height: 24,
+            };
+            for (const obstacle of obstacles) {
+                const hit = playerBox.x < obstacle.x + obstacle.width &&
+                    playerBox.x + playerBox.width > obstacle.x &&
+                    playerBox.y < obstacle.y + obstacle.height &&
+                    playerBox.y + playerBox.height > obstacle.y;
+                if (hit) {
+                    gameOver = true;
+                    stateDisplay.textContent = 'Game Over - Pressione espaço para jogar novamente';
+                    saveScore();
+                    return;
+                }
+            }
+        }
+
+        function draw() {
+            // Céu com gradiente
+            const gradient = ctx.createLinearGradient(0, 0, 0, groundY);
+            gradient.addColorStop(0, '#87ceeb');
+            gradient.addColorStop(1, '#e0f6ff');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, width, groundY);
+
+            // Nuvens
+            clouds.forEach(cloud => {
+                drawCloud(cloud.x, cloud.y);
+            });
+
+            // Elementos da fazenda (celeiro distante)
+            drawFarmElements();
+
+            // Solo
+            ctx.fillStyle = '#d4d4d4';
+            ctx.fillRect(0, groundY, width, height - groundY);
+            
+            // Grama no topo do solo
+            ctx.fillStyle = '#90ee90';
+            ctx.fillRect(0, groundY - 3, width, 3);
+
+            // Linhas de movimento
+            ctx.strokeStyle = '#999';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < width; i += 40) {
+                const offset = (score * speed) % 40;
+                ctx.beginPath();
+                ctx.moveTo(i - offset, groundY);
+                ctx.lineTo(i - offset + 20, groundY);
+                ctx.stroke();
+            }
+
+            // Porquinho
+            drawPigCharacter(player.x, player.y, player.animationFrame);
+
+            // Obstáculos (cercas)
+            obstacles.forEach(obstacle => {
+                if (obstacle.type === 'fence') {
+                    drawFence(obstacle.x, obstacle.y, obstacle.height, obstacle.fenceType);
+                }
+            });
+
+            // Score HUD
+            ctx.fillStyle = '#333';
+            ctx.font = 'bold 24px Arial';
+            ctx.textAlign = 'right';
+            ctx.fillText(Math.floor(score), width - 20, 30);
+
+            // Mensagem Game Over
+            if (gameOver) {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+                ctx.fillRect(0, 0, width, height);
+                
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 48px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('GAME OVER', width / 2, height / 2 - 20);
+                
+                ctx.font = '20px Arial';
+                ctx.fillText('Pressione ESPAÇO para jogar novamente', width / 2, height / 2 + 40);
+            }
+        }
+
+        function gameLoop(timestamp) {
+            if (!lastTime) lastTime = timestamp;
+            const dt = timestamp - lastTime;
+            lastTime = timestamp;
+
+            update(dt);
+            draw();
+
+            if (!gameOver) {
+                requestAnimationFrame(gameLoop);
+            }
+        }
+
+        function jump() {
+            if (!player.jumping && !gameOver) {
+                player.dy = jumpStrength;
+                player.jumping = true;
+            }
+        }
+
+        window.addEventListener('keydown', event => {
+            if (event.code === 'Space' || event.code === 'ArrowUp') {
+                event.preventDefault();
+                if (gameOver) {
+                    resetGame();
+                } else {
+                    jump();
+                }
+            }
+        });
+
+        window.addEventListener('touchstart', event => {
+            event.preventDefault();
+            if (gameOver) {
+                resetGame();
+            } else {
+                jump();
+            }
+        }, { passive: false });
+
+        resetGame();
+    </script>
+</body>
+</html>
