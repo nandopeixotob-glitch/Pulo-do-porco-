@@ -8,10 +8,16 @@ Um jogo de pixel art estilo "Dino Game" do Chrome, mas com um porquinho que pula
 
 ### Mecânicas Principais
 - **Controles**: Pressione **Espaço** ou **Seta para Cima** para pular
-- **Obstáculos**: Cercas de fazenda em aglomerados variados (único, duplo, triplo)
-- **Dificuldade Progressiva**: Velocidade aumenta a cada ponto de pontuação
+- **Obstáculos Progressivos**: Cercas de fazenda em aglomerados variados (único, duplo, triplo)
+- **Dificuldade Dinâmica**: 
+  - Score < 500: 1 cerca por spawn
+  - Score 500-1500: 2 cercas por spawn  
+  - Score > 1500: 3 cercas por spawn
+- **Velocidade Gradual**: Começa lenta (3x) e aumenta até 10x conforme score avança
+- **Ciclo Dia/Noite**: Transição a cada 2000 pontos (dia → noite → dia...)
 - **Detecção de Colisão**: Game Over ao tocar em uma cerca
 - **Placar Persistente**: Top 10 de pontuações salvas em banco de dados SQLite
+- **Nome Automático**: Se não digitar nome, um é gerado aleatoriamente
 
 ## 📁 Estrutura do Projeto
 
@@ -112,10 +118,29 @@ Endpoint AJAX para salvar uma pontuação ao final do jogo.
 
 ## 🎨 Estética e Assets Visuais
 
-- **Porquinho**: Pixel art rosa (#ff69b4) com animação de corrida
-- **Cercas**: Madeira pixelada (#8b6914) em aglomerados aleatórios
-- **Fundo**: Céu gradiente com grama e elementos de fazenda
-- **Estilo**: Minimalista monocromático (com toques de cor rosa)
+- **Porquinho**: Pixel art rosa neon (#FF6B9D) com animação fluida de corrida
+- **Cercas**: Madeira pixelada (#8b6914) em aglomerados aleatórios progressivos
+- **Fundo Dinâmico**: 
+  - **Dia**: Céu azul (87ceeb → e0f6ff), grama verde, sol amarelo (#FFD700)
+  - **Noite**: Céu escuro (1a1a3e → 2d4a6e), grama escura, lua laranja (#FFA500)
+- **Interface**: Cores vibrantes - Rosa (#FF6B9D), Laranja (#FFA500), Cyan (#00D9FF)
+- **Estilo**: Minimalista moderno com transições suaves e efeitos hover
+
+## 📱 Design Responsivo e UX/UI
+
+- **Desktop (1024px+)**: Layout em 2 colunas com painel de jogo e leaderboard lado a lado
+- **Tablet (768px-1024px)**: Coluna única com elementos empilhados
+- **Mobile (480px-768px)**: Ajustes de espaçamento e tipografia para telas pequenas
+- **Celular (< 480px)**: Layout otimizado com status em coluna e inputs maiores
+
+**Técnicas UX/UI Implementadas:**
+- Gradientes modernos em botões e backgrounds
+- Hover effects nos elementos do leaderboard
+- Focus states melhorados nos inputs
+- Ícones emoji para melhor reconhecimento
+- Tipografia Segoe UI para melhor legibilidade
+- Paleta de cores consistente com acessibilidade
+- Feedback visual em tempo real (pontuação, velocidade, estado do jogo)
 
 ## 🎯 Histórico de Alterações
 
@@ -127,6 +152,16 @@ Endpoint AJAX para salvar uma pontuação ao final do jogo.
 - **Commit 2**: Views com Top 10 recordes
   - Alterar exibição de Top 5 para Top 10
   - Melhorar documentação dos comentários
+
+- **Commit 3**: Sistema completo de gameplay e UI melhorada (Novo! 🎉)
+  - ✅ Nome do jogador agora aparece no leaderboard
+  - ✅ Gerar nome aleatório se jogador não digitar
+  - ✅ Sistema dia/noite progressivo (a cada 2000 pontos)
+  - ✅ Velocidade começa lenta (3x) e aumenta gradualmente até 10x
+  - ✅ Múltiplas cercas conforme dificuldade aumenta
+  - ✅ Cores vibrantes e modernas (Rosa neon, Laranja, Cyan)
+  - ✅ Layout 100% responsivo (desktop/tablet/mobile)
+  - ✅ UX/UI melhorada com hover effects e feedback visual
 
 ## 🛠️ Tecnologias Utilizadas
 
@@ -166,11 +201,16 @@ Endpoint AJAX para salvar uma pontuação ao final do jogo.
 
 ## 🚀 Próximos Passos (Ideias)
 
-- [ ] Adicionar power-ups (escudo, velocidade reduzida)
+- [ ] Adicionar power-ups (escudo, velocidade reduzida, super pulo)
 - [ ] Sistema de checkpoint/níveis
 - [ ] Efeitos sonoros e música de fundo
-- [ ] Multiplayer local
-- [ ] Modo hardcore/infinito
+- [ ] Multiplayer local (split screen)
+- [ ] Modo hardcore/infinito com multiplier de score
+- [ ] Animações de partículas ao pular
+- [ ] Diferentes temas de fazenda (deserto, montanha, floresta)
+- [ ] Personalização do porquinho (cores, acessórios)
+- [ ] Achievements e badges
+- [ ] Integração com redes sociais para compartilhar scores
 
 ---
 
